@@ -1,0 +1,14 @@
+<mvc:View
+    controllerName="coforge.ai.controller.Main"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    displayBlock="true">
+    <App id="app">
+        <Page id="chatPage" showHeader="false" enableScrolling="false" class="cfPage">
+            <content>
+                <core:HTML id="appShell" content="&lt;div id='cf-app'&gt;&lt;/div&gt;" />
+            </content>
+        </Page>
+    </App>
+</mvc:View>

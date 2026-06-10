@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coforge AI – SAP Assistant</title>
+
+    <script
+        id="sap-ui-bootstrap"
+        src="https://ui5.sap.com/resources/sap-ui-core.js"
+        data-sap-ui-theme="sap_horizon"
+        data-sap-ui-resourceroots='{"coforge.ai":"./"}'
+        data-sap-ui-oninit="module:sap/ui/core/ComponentSupport"
+        data-sap-ui-compatVersion="edge"
+        data-sap-ui-async="true"
+        data-sap-ui-frameOptions="trusted">
+    </script>
+
+    <style>
+    /* ── Reset & base ──────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #F5F6FA; font-family: "72","72full",Arial,sans-serif; }
+
+    /* UI5 shell passthrough */
+    .cfPage, .cfPage .sapMPageContent { height:100% !important; overflow:hidden !important; background:#F5F6FA !important; }
+    #cf-app { position:absolute; inset:0; display:flex; overflow:hidden; }
+
+    /* ══════════════════════════════════════════
+       SIDEBAR  — light
+    ══════════════════════════════════════════ */
+    .cf-sidebar {
+        width: 260px; flex-shrink: 0;
+        background: #FFFFFF;
+        border-right: 1px solid #E5E7EB;
+        display: flex; flex-direction: column;
+        transition: width .22s ease, opacity .22s ease;
+        overflow: hidden;
+    }
+    .cf-sidebar.collapsed { width: 0; opacity: 0; }
+
+    /* Brand row */
+    .cf-brand-row {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 15px 14px 13px;
+        border-bottom: 1px solid #F0F1F3;
+        flex-shrink: 0;
+    }
+    .cf-brand { display:flex; align-items:center; gap:9px; white-space:nowrap; }
+    .cf-brand-icon {
+        width:34px; height:34px; border-radius:9px;
+        background: linear-gradient(135deg,#6058E0,#B44FD6);
+        display:flex; align-items:center; justify-content:center;
+        font-size:18px; color:#fff; flex-shrink:0;
+    }
+    .cf-brand-name { font-size:.92rem; font-weight:700; color:#1D2D3E; }
+
+    /* New-chat button */
+    .cf-new-btn {
+        width:30px; height:30px; border-radius:7px; flex-shrink:0;
+        background:#F0EEFF; border:1px solid #DDD8FA;
+        color:#6058E0; cursor:pointer;
+        display:flex; align-items:center; justify-content:center;
+        transition:background .15s;
+    }
+    .cf-new-btn:hover { background:#E8E4FD; }
+    .cf-new-btn svg { width:15px; height:15px; fill:#6058E0; }
+
+    /* Section label */
+    .cf-sect-label {
+        font-size:10px; color:#9CA3AF; text-transform:uppercase;
+        letter-spacing:.8px; padding:14px 14px 5px; flex-shrink:0;
+    }
+
+    /* Session list */
+    .cf-sessions { flex:1; overflow-y:auto; padding:0 8px 8px; }
+    .cf-sessions::-webkit-scrollbar { width:4px; }
+    .cf-sessions::-webkit-scrollbar-thumb { background:#E5E7EB; border-radius:4px; }
+
+    .cf-sess {
+        display:flex; align-items:center; gap:8px;
+        padding:8px 9px; border-radius:8px; cursor:pointer;
+        color:#374151; font-size:.8rem; margin-bottom:2px;
+        transition:background .14s; position:relative;
+        white-space:nowrap; overflow:hidden;
+    }
+    .cf-sess:hover  { background:#F0EEFF; color:#1D2D3E; }
+    .cf-sess.active { background:#EEEAFD; color:#6058E0; border-left:3px solid #6058E0; padding-left:6px; }
+    .cf-sess svg.sess-icon { flex-shrink:0; opacity:.55; }
+    .cf-sess-title  { flex:1; overflow:hidden; text-overflow:ellipsis; }
+    .cf-sess-date   { font-size:10px; color:#C0C0C8; flex-shrink:0; }
+    .cf-sess-del    {
+        display:none; flex-shrink:0;
+        background:none; border:none; cursor:pointer;
+        color:#C0C0C8; font-size:15px; line-height:1;
+        border-radius:4px; padding:1px 4px;
+        transition:color .12s, background .12s;
+    }
+    .cf-sess:hover .cf-sess-del    { display:block; }
+    .cf-sess-del:hover             { color:#EF4444; background:#FEE2E2; }
+
+    /* Empty state */
+    .cf-no-sess {
+        text-align:center; padding:24px 16px;
+        color:#C0C0C8; font-size:.78rem; line-height:1.6;
+    }
+    .cf-no-sess svg { opacity:.3; margin-bottom:8px; }
+
+    /* User card */
+    .cf-user-card {
+        border-top:1px solid #F0F1F3; padding:13px 14px;
+        display:flex; align-items:center; gap:10px;
+        background:#FAFBFC; flex-shrink:0;
+    }
+    .cf-user-av {
+        width:34px; height:34px; border-radius:50%; flex-shrink:0;
+        background:linear-gradient(135deg,#6058E0,#B44FD6);
+        display:flex; align-items:center; justify-content:center;
+        font-size:12px; font-weight:700; color:#fff;
+    }
+    .cf-user-name { font-size:.82rem; font-weight:600; color:#1D2D3E; }
+    .cf-user-role { font-size:.68rem; color:#9CA3AF; margin-top:1px; }
+
+    /* ══════════════════════════════════════════
+       CHAT AREA
+    ══════════════════════════════════════════ */
+    .cf-chat { flex:1; display:flex; flex-direction:column; background:#F5F6FA; overflow:hidden; min-width:0; }
+
+    /* Chat header */
+    .cf-chat-hdr {
+        background:#FFFFFF; border-bottom:1px solid #E5E7EB;
+        height:56px; padding:0 18px; flex-shrink:0;
+        display:flex; align-items:center; gap:12px;
+        box-shadow:0 1px 4px rgba(0,0,0,.05);
+    }
+    .cf-burger {
+        background:none; border:none; cursor:pointer;
+        padding:5px; border-radius:6px;
+        display:flex; flex-direction:column; gap:4px;
+        transition:background .14s;
+    }
+    .cf-burger:hover { background:#F0EEFF; }
+    .cf-burger span {
+        display:block; width:18px; height:2px;
+        background:#6B7280; border-radius:2px;
+        transition:background .14s;
+    }
+    .cf-burger:hover span { background:#6058E0; }
+    .cf-chat-title { font-size:.88rem; font-weight:600; color:#1D2D3E; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .cf-online { display:flex; align-items:center; gap:5px; font-size:.72rem; color:#16A34A; white-space:nowrap; }
+    .cf-dot { width:7px; height:7px; border-radius:50%; background:#34D399; animation:blink 2s infinite; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.35;} }
+
+    /* Messages */
+    .cf-msgs {
+        flex:1; overflow-y:auto; padding:22px 24px 12px;
+        background:#F5F6FA; scroll-behavior:smooth;
+    }
+    .cf-msgs::-webkit-scrollbar { width:5px; }
+    .cf-msgs::-webkit-scrollbar-thumb { background:#D1D5DB; border-radius:4px; }
+
+    /* ── Rows ──────────────────────────────── */
+    .msg-row { display:flex; align-items:flex-end; gap:10px; margin-bottom:16px; animation:msgIn .2s ease; }
+    @keyframes msgIn { from{opacity:0;transform:translateY(7px);} to{opacity:1;transform:translateY(0);} }
+    .user-row { flex-direction:row-reverse; }
+
+    /* Avatars */
+    .msg-av {
+        width:32px; height:32px; border-radius:50%;
+        display:flex; align-items:center; justify-content:center;
+        font-size:13px; font-weight:700; flex-shrink:0; user-select:none;
+    }
+    .bot-av  { background:linear-gradient(135deg,#6058E0,#B44FD6); color:#fff; border-radius:9px; font-size:16px; }
+    .usr-av  { background:linear-gradient(135deg,#6058E0,#9B5DF0); color:#fff; font-size:11px; }
+
+    /* Bubbles */
+    .msg-bub { max-width:66%; padding:11px 15px; border-radius:16px; word-break:break-word; }
+    .bot-bub {
+        background:#FFFFFF; color:#1D2D3E;
+        border:1px solid #E5E7EB; border-bottom-left-radius:4px;
+        border-left:3px solid #6058E0;
+        box-shadow:0 2px 6px rgba(0,0,0,.06);
+    }
+    .usr-bub {
+        background:linear-gradient(135deg,#6058E0,#9B5DF0); color:#fff;
+        border-bottom-right-radius:4px;
+        box-shadow:0 2px 10px rgba(96,88,224,.32);
+    }
+    .msg-from { font-size:10px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; margin-bottom:4px; color:#6058E0; }
+    .msg-text { font-size:.875rem; line-height:1.6; white-space:pre-wrap; }
+    .msg-text strong { color:#6058E0; }
+    .usr-bub .msg-text strong { color:#E0D8FF; }
+    .msg-time { font-size:10px; color:#A0ADBF; margin-top:4px; text-align:right; }
+    .usr-bub .msg-time { color:rgba(255,255,255,.45); }
+
+    /* Typing dots */
+    .typing-wrap { display:flex; gap:5px; padding:3px 0; align-items:center; }
+    .typing-d { width:7px; height:7px; border-radius:50%; background:#6058E0; animation:db 1.2s infinite ease-in-out; }
+    .typing-d:nth-child(2){animation-delay:.2s;} .typing-d:nth-child(3){animation-delay:.4s;}
+    @keyframes db { 0%,60%,100%{transform:translateY(0);opacity:.45;} 30%{transform:translateY(-7px);opacity:1;} }
+
+    /* Hint chips */
+    .hint-row { display:flex; gap:7px; flex-wrap:wrap; margin:2px 0 6px 42px; }
+    .hint-chip {
+        background:#fff; border:1px solid #C5BFED; color:#6058E0;
+        border-radius:20px; padding:5px 13px; font-size:.78rem;
+        cursor:pointer; transition:all .14s; user-select:none;
+    }
+    .hint-chip:hover { background:#6058E0; color:#fff; border-color:#6058E0; }
+
+    /* ── Input bar ─────────────────────────── */
+    .cf-input-bar {
+        background:#FFFFFF; border-top:1px solid #E5E7EB;
+        padding:11px 18px 10px; flex-shrink:0;
+        box-shadow:0 -2px 8px rgba(0,0,0,.04);
+    }
+    .cf-input-row { display:flex; align-items:flex-end; gap:10px; }
+    .cf-ta {
+        flex:1; min-height:44px; max-height:120px; resize:none; outline:none;
+        background:#F5F6FA; color:#1D2D3E;
+        border:1.5px solid #D1D5DB; border-radius:12px;
+        padding:10px 14px; font-size:.875rem; font-family:inherit; line-height:1.5;
+        caret-color:#6058E0; transition:border .15s, box-shadow .15s, background .15s;
+    }
+    .cf-ta:focus { border-color:#6058E0; box-shadow:0 0 0 3px rgba(96,88,224,.14); background:#fff; }
+    .cf-ta::placeholder { color:#B0B8C4; }
+    .cf-send {
+        width:44px; height:44px; flex-shrink:0; border:none; border-radius:12px; cursor:pointer;
+        background:linear-gradient(135deg,#6058E0,#9B5DF0);
+        display:flex; align-items:center; justify-content:center;
+        box-shadow:0 2px 8px rgba(96,88,224,.38); transition:filter .15s, transform .1s;
+    }
+    .cf-send:hover  { filter:brightness(1.1); transform:scale(1.04); }
+    .cf-send:active { transform:scale(.96); }
+    .cf-send svg    { width:20px; height:20px; fill:#fff; }
+    .cf-powered { font-size:11px; color:#C0C4CC; text-align:center; margin-top:7px; }
+    </style>
+</head>
+<body class="sapUiBody">
+    <div data-sap-ui-component data-name="coforge.ai" data-id="container" data-settings='{"id":"coforge.ai"}'></div>
+</body>
+</html>

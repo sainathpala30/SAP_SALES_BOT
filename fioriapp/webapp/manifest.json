@@ -1,0 +1,36 @@
+{
+    "sap.app": {
+        "id": "coforge.ai",
+        "type": "application",
+        "i18n": "i18n/i18n.properties",
+        "applicationVersion": {
+            "version": "1.0.0"
+        },
+        "dataSources": {
+            "restService": {
+                "uri": "/chat/",
+                "type": "JSON"
+            }
+        },
+        "title": "{{appTitle}}",
+        "description": "{{appDescription}}",
+        "sourceTemplate": {
+            "id": "ui5template.basicSAPUI5ApplicationProject",
+            "version": "1.40.12"
+        }
+    },
+    "sap.ui5": {
+        "models": {
+            "": {
+                "type": "sap.ui.model.json.JSONModel",
+                "dataSource": "restService"
+            }
+        },
+        "rootView": {
+            "viewName": "coforge.ai.view.Main",
+            "type": "XML",
+            "async": true,
+            "id": "app"
+        }
+    }
+}

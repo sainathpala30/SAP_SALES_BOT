@@ -1,0 +1,36 @@
+# Secrets — NEVER commit these
+.env
+.env.*
+*.key
+*.pem
+
+# Python
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+venv/
+.venv/
+env/
+*.egg
+
+# Node / UI5 dev tooling (not needed in repo — install with npm install)
+fioriapp/node_modules/
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.user
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
